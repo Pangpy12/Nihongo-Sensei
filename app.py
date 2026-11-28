@@ -210,8 +210,11 @@ def table_schema(columns):
 
 
 analysis_schema = {
-    "type": "object",
+     "type": "object",
     "properties": {
+        "is_japanese": {
+            "type": "boolean"
+        },
         "translation": {
             "type": "string"
         },
@@ -219,6 +222,7 @@ analysis_schema = {
         "grammar": table_schema(grammar_columns)
     },
     "required": [
+        "is_japanese",
         "translation",
         "vocabulary",
         "grammar"
@@ -399,7 +403,13 @@ with analyze_tab:
         "🌸 Analyze Japanese",
         key="analyze_button"
     ):
-
+        # ล้างผลลัพธ์จากการวิเคราะห์ครั้งก่อน
+        st.session_state.result = None
+        st.session_state.quiz = []
+        st.session_state.quiz_answers = None
+        st.session_state.source_text = ""
+        st.session_state.source_level = ""
+        
         if not text.strip():
 
             st.warning("กรุณากรอกข้อความก่อน")
@@ -431,9 +441,13 @@ with analyze_tab:
             - ไม่แสดงคำศัพท์ซ้ำ
             - อธิบายให้เหมาะสมกับระดับผู้เรียน
             - หากไม่พบไวยากรณ์ให้คืนรายการว่าง
-            - หากไม่ใช่ข้อความภาษาญี่ปุ่น ให้แจ้งใน
-              translation และคืนรายการคำศัพท์
-              และไวยากรณ์เป็นรายการว่าง
+            - ตรวจสอบว่าข้อความมีเนื้อหาภาษาญี่ปุ่นหรือไม่
+            - หากเป็นภาษาญี่ปุ่น ให้ is_japanese เป็น true
+            - หากไม่ใช่ภาษาญี่ปุ่น ให้ is_japanese เป็น false
+            - หากเป็นข้อความหลายภาษาแต่มีเนื้อหา
+              ภาษาญี่ปุ่นที่วิเคราะห์ได้ ให้ is_japanese เป็น true
+            - หากไม่ใช่ภาษาญี่ปุ่น ให้แจ้งใน translation
+              และคืน vocabulary และ grammar เป็นรายการว่าง
             """
 
             with st.spinner("🌸 กำลังวิเคราะห์ข้อความ..."):
@@ -445,15 +459,19 @@ with analyze_tab:
                         analysis_schema
                     )
 
-                    st.session_state.result = data
-                    st.session_state.source_text = text
-                    st.session_state.source_level = level
+                    if not data["is_japanese"]:
 
-                    st.session_state.analysis_id += 1
+                        st.warning(
+                            "กรุณากรอกข้อความภาษาญี่ปุ่นเท่านั้น"
+                        )
 
-                    # ล้างข้อสอบจากบทเรียนเก่า
-                    st.session_state.quiz = []
-                    st.session_state.quiz_answers = None
+                    else:
+
+                        st.session_state.result = data
+                        st.session_state.source_text = text
+                        st.session_state.source_level = level
+
+                        st.session_state.analysis_id += 1
 
                 except Exception as e:
 
